@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Server {
+  id            String    @id @default(cuid())
+  guildId       String?   @unique
+  name          String
+  alreadyJoined Boolean   @default(false)
+  memberCount   Int?
+  firstSeenAt   DateTime  @default(now())
+  lastCheckedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  findings      Finding[]
+}
+
+model Invite {
+  id            String    @id @default(cuid())
+  inviteCode    String    @unique
+  inviteUrl     String
+  guildId       String?
+  guildName     String?
+  status        String    @default("unknown")
+  sourceUrl     String?
+  sourceType    String?
+  confidence    Int       @default(0)
+  memberCount   Int?
+  lastCheckedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  findings      Finding[]
+  screenshotMatches ScreenshotMatch[]
+}
+
+model Source {
+  id              String    @id @default(cuid())
+  url             String    @unique
+  title           String
+  sourceType      String
+  snippet         String?
+  foundAt         DateTime  @default(now())
+  aiConfidence    Int?
+  aiReason        String?
+  aiPlatform      String?
+  aiContentType   String?
+  aiPossibleModName String?
+  aiTagsJson      String?
+  aiManualReason  String?
+  aiRankedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Finding {
+  id              String   @id @default(cuid())
+  serverId        String?
+  inviteId        String?
+  possibleModName String?
+  confidence      Int      @default(0)
+  reason          String?
+  notes           String?
+  tagsJson        String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  server Server? @relation(fields: [serverId], references: [id])
+  invite Invite? @relation(fields: [inviteId], references: [id])
+  screenshotMatches ScreenshotMatch[]
+}
+
+model ActivityItem {
+  id         String   @id @default(cuid())
+  label      String
+  hash       String?
+  node       String?
+  status     String
+  confidence Int?
+  createdAt  DateTime @default(now())
+}
+
+model UserAccount {
+  id           String      @id @default(cuid())
+  discordId    String      @unique
+  username     String
+  globalName   String?
+  avatar       String?
+  connectedAt  DateTime    @default(now())
+  lastFetchedAt DateTime   @default(now())
+  guilds       UserGuild[]
+}
+
+model UserGuild {
+  id            String      @id @default(cuid())
+  guildId       String      @unique
+  name          String
+  icon          String?
+  owner         Boolean?
+  permissions   String?
+  fetchedAt     DateTime    @default(now())
+  userAccountId String
+  userAccount   UserAccount @relation(fields: [userAccountId], references: [id], onDelete: Cascade)
+}
+
+model Screenshot {
+  id                String            @id @default(cuid())
+  filePath          String
+  originalName      String
+  visualDescription String?
+  tagsJson          String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  matches           ScreenshotMatch[]
+}
+
+model ScreenshotMatch {
+  id           String     @id @default(cuid())
+  screenshotId String
+  findingId    String?
+  inviteId     String?
+  score        Int
+  reason       String
+  createdAt    DateTime   @default(now())
+
+  screenshot Screenshot @relation(fields: [screenshotId], references: [id], onDelete: Cascade)
+  finding    Finding?   @relation(fields: [findingId], references: [id])
+  invite     Invite?    @relation(fields: [inviteId], references: [id])
+}

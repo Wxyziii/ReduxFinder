@@ -1,0 +1,611 @@
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Redux Finder — Midnight Gray v2.2</title>
+  <style>
+    :root {
+      /* Palette (Midnight Gray) - Precise Iron & Charcoal balance */
+      --bg-base:      oklch(18% 0.005 240);  /* #121314 */
+      --bg-surface:   oklch(22% 0.005 240);  /* #1A1B1C */
+      --bg-card:      oklch(26% 0.005 240);  /* #232426 */
+      --bg-elevated:  oklch(30% 0.008 240);  /* #2C2D30 */
+      --bg-overlay:   oklch(36% 0.01 240);   /* #36383D */
+
+      --accent:       oklch(85% 0.015 95);   /* Warm Off-White Action */
+      --accent-dim:   oklch(60% 0.012 95);   /* Muted Metadata */
+
+      --text-primary: oklch(95% 0.002 240);  /* High Contrast */
+      --text-secondary:oklch(72% 0.006 240); /* Readable Labels */
+      --text-ghost:   oklch(52% 0.01 240);   /* Muted Metadata */
+
+      --border-subtle:oklch(24% 0.005 240);  
+      --border-mid:   oklch(32% 0.01 240);   
+      --border-strong:oklch(42% 0.015 240);  
+
+      /* Confidence Scale Colors */
+      --conf-90: oklch(75% 0.16 150); /* Vibrant Emerald */
+      --conf-80: oklch(78% 0.14 135); /* Fresh Lime */
+      --conf-70: oklch(82% 0.14 100); /* Warm Citron */
+      --conf-50: oklch(72% 0.16 65);  /* Deep Amber */
+      --conf-low: oklch(65% 0.18 25); /* Muted Rose */
+
+      /* Typography Scales */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+      /* Spacing */
+      --unit: 6px;
+      --xs: calc(var(--unit) * 1);
+      --sm: calc(var(--unit) * 2);
+      --md: calc(var(--unit) * 3);
+      --lg: calc(var(--unit) * 4);
+      --xl: calc(var(--unit) * 6);
+      --2xl: calc(var(--unit) * 8);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+    /* Layout Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: var(--xl);
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .topbar {
+      height: 56px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      padding: 0 var(--xl);
+      gap: var(--lg);
+      z-index: 10;
+    }
+
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--xl);
+      background: var(--bg-base);
+    }
+
+    /* Navigation */
+    .logo { display: flex; align-items: center; gap: var(--sm); padding: 0 var(--xs) var(--2xl); }
+    .logo-mark { width: 24px; height: 24px; background: linear-gradient(135deg, var(--accent), var(--accent-dim)); border-radius: 6px; }
+    .logo-text { font-weight: 600; font-size: 16px; letter-spacing: -0.025em; }
+
+    .nav-group { margin-bottom: var(--2xl); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-ghost); padding: 0 var(--sm) var(--md); }
+    
+    .nav-item {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: var(--md);
+      padding: 0 var(--sm);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 120ms;
+      margin-bottom: 4px;
+      position: relative;
+      font-weight: 500;
+    }
+    .nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .nav-item.active { background: var(--bg-card); border: 1px solid var(--border-mid); color: var(--text-primary); }
+    .nav-item.active::after { content: ''; position: absolute; left: -24px; top: 10px; bottom: 10px; width: 3px; background: var(--accent); border-radius: 0 4px 4px 0; }
+    .nav-item svg { width: 18px; height: 18px; opacity: 0.6; }
+    .nav-item.active svg { opacity: 1; color: var(--accent); }
+
+    /* Dashboard Grid (3-Column) */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 0.6fr;
+      gap: var(--xl);
+    }
+
+    /* Cards & Stats */
+    .stats-shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--lg); margin-bottom: var(--2xl); }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: var(--lg); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .stat-val { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--text-primary); }
+    .stat-lbl { font-size: 11px; text-transform: uppercase; color: var(--text-ghost); letter-spacing: 0.1em; font-weight: 600; margin-top: 4px; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; height: fit-content; }
+    .card-header { padding: var(--lg); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; background: oklch(24% 0.005 240); }
+    .card-body { padding: var(--lg); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: var(--md) var(--lg); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-ghost); letter-spacing: 0.1em; border-bottom: 1px solid var(--border-mid); background: oklch(21% 0.005 240); }
+    td { padding: var(--md) var(--lg); border-bottom: 1px solid var(--border-subtle); height: 48px; }
+    tr:hover td { background: var(--bg-elevated); }
+    tr.selected td { background: oklch(22% 0.02 145); border-left: 2px solid var(--conf-90); }
+
+    /* Components */
+    .badge { height: 20px; padding: 0 var(--md); border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; display: inline-flex; align-items: center; border: 1px solid transparent; }
+    .badge-valid { background: oklch(22% 0.02 145); color: var(--conf-90); border-color: oklch(30% 0.04 145); }
+    .badge-expired { background: oklch(22% 0.02 25); color: var(--conf-low); border-color: oklch(30% 0.04 25); }
+
+    .btn { height: 34px; padding: 0 var(--xl); border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: var(--sm); transition: all 100ms; user-select: none; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: var(--bg-base); }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border-mid); color: var(--text-secondary); }
+    .btn-ghost:hover { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg-elevated); }
+
+    /* Confidence Bars - Multi-shade logic */
+    .conf-bar-group { display: flex; align-items: center; gap: var(--md); width: 100%; }
+    .conf-bar { flex: 1; height: 6px; background: var(--border-subtle); border-radius: 3px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
+    .conf-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .conf-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; width: 36px; text-align: right; }
+
+    /* Sidebar Facets */
+    .page-with-facets { display: grid; grid-template-columns: 240px 1fr; gap: var(--2xl); height: 100%; }
+    .facet-group { margin-bottom: var(--2xl); }
+    .facet-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-ghost); margin-bottom: var(--lg); border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--xs); letter-spacing: 0.1em; }
+    .facet-item { display: flex; align-items: center; gap: var(--md); margin-bottom: var(--md); color: var(--text-secondary); cursor: pointer; font-size: 13px; }
+    .facet-item:hover { color: var(--text-primary); }
+
+    /* Custom Checkbox */
+    .check { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border-mid); background: var(--bg-surface); display: inline-flex; align-items: center; justify-content: center; transition: 150ms; }
+    .check.checked { background: var(--conf-90); border-color: var(--conf-90); }
+    .check svg { width: 11px; height: 11px; color: var(--bg-base); display: none; }
+    .check.checked svg { display: block; }
+
+    /* Toggles */
+    .toggle { width: 32px; height: 18px; border-radius: 9px; background: var(--border-mid); position: relative; cursor: pointer; transition: 200ms cubic-bezier(0.4, 0, 0.2, 1); }
+    .toggle-knob { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-ghost); transition: 200ms cubic-bezier(0.4, 0, 0.2, 1); }
+    .toggle.on { background: oklch(40% 0.1 145); }
+    .toggle.on .toggle-knob { left: 16px; background: var(--conf-90); }
+
+    /* Page Visibility */
+    .page { display: none; }
+    .page.active { display: block; animation: pageEntry 150ms ease-out; }
+    @keyframes pageEntry { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Side Detail Panel */
+    .side-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 380px; background: var(--bg-surface); border-left: 1px solid var(--border-subtle); transform: translateX(100%); transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 50; padding: var(--2xl); box-shadow: -12px 0 40px rgba(0,0,0,0.4); }
+    .side-panel.open { transform: translateX(0); }
+
+    /* Status Indicator */
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-dot.active { background: var(--conf-90); box-shadow: 0 0 10px var(--conf-90); animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 oklch(75% 0.16 150 / 0.6); } 70% { box-shadow: 0 0 0 8px oklch(75% 0.16 150 / 0); } 100% { box-shadow: 0 0 0 0 oklch(75% 0.16 150 / 0); } }
+
+    .mono { font-family: var(--font-mono); font-size: 12px; color: var(--accent-dim); letter-spacing: -0.01em; }
+    .spacer { flex: 1; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"></div>
+      <div class="logo-text">Redux Finder</div>
+    </div>
+    <nav class="nav-group">
+      <div class="nav-label">Analysis</div>
+      <div class="nav-item active" data-target="dashboard">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" data-target="grid">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z"/></svg>
+        Intelligence Grid
+      </div>
+      <div class="nav-item" data-target="invites">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+        Invite Manager
+      </div>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-label">System</div>
+      <div class="nav-item" data-target="settings">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Configuration
+      </div>
+    </nav>
+    <div style="margin-top: auto; padding: var(--lg); border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: var(--md);">
+      <div class="status-dot active"></div>
+      <div style="font-size: 11px; color: var(--text-ghost); font-weight: 700; letter-spacing: 0.1em;">NODES CONNECTED</div>
+    </div>
+  </aside>
+
+  <div class="main-container">
+    <header class="topbar">
+      <div id="page-title" style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Overview</div>
+      <div class="spacer"></div>
+      <div style="position: relative; width: 340px;">
+        <input type="text" placeholder="Jump to object... (⌘K)" style="width: 100%; height: 36px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 0 var(--xl); color: var(--text-primary); font-size: 14px; outline: none;">
+      </div>
+      <button class="btn btn-primary">Sync All Nodes</button>
+    </header>
+
+    <main class="main-content">
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-shelf">
+          <div class="stat-card"><div class="stat-lbl">Processed</div><div class="stat-val">24,812</div></div>
+          <div class="stat-card"><div class="stat-lbl">Bandwidth</div><div class="stat-val">1.2GB/s</div></div>
+          <div class="stat-card"><div class="stat-lbl">Precision</div><div class="stat-val">99.8%</div></div>
+          <div class="stat-card"><div class="stat-lbl">Nodes</div><div class="stat-val">128</div></div>
+          <div class="stat-card"><div class="stat-lbl">Latency</div><div class="stat-val">12ms</div></div>
+          <div class="stat-card"><div class="stat-lbl">Valid Findings</div><div class="stat-val">842</div></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header"><div class="nav-label">Real-time Stream</div><button class="btn btn-ghost" style="height: 24px; padding: 0 8px; font-size: 11px;">Pause</button></div>
+            <table id="dashboard-stream">
+              <thead><tr><th>Identifier</th><th>Source</th><th>Confidence</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--xl);">
+            <div class="card"><div class="card-header"><span class="nav-label">Source Distribution</span></div>
+              <div class="card-body" id="distribution-chart"></div>
+            </div>
+            <div class="card"><div class="card-header"><span class="nav-label">Active Peers</span></div>
+              <table style="font-size: 12px;"><tbody id="active-peers"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card" style="background: var(--bg-surface);">
+            <div class="card-header" style="background: transparent;"><div class="nav-label">Telemetry</div></div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: var(--xl);">
+              <div><div class="stat-lbl" style="margin-bottom: var(--sm);">Compute Core</div><div id="core-load"></div></div>
+              <div><div class="stat-lbl" style="margin-bottom: var(--sm);">Buffer Integrity</div><div id="buffer-integrity"></div></div>
+              <div style="padding-top: var(--lg); border-top: 1px solid var(--border-subtle);">
+                <div class="stat-lbl" style="margin-bottom: var(--md);">Raw Syslog</div>
+                <div id="syslog-feed" style="display: flex; flex-direction: column; gap: var(--xs); font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); line-height: 1.4;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRID PAGE -->
+      <div class="page" id="page-grid">
+        <div class="page-with-facets">
+          <aside>
+            <div class="facet-group">
+              <div class="facet-title">Confidence Threshold</div>
+              <div class="facet-item"><div class="check checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> Over 90%</div>
+              <div class="facet-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> 75% - 89%</div>
+              <div class="facet-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> Under 75%</div>
+            </div>
+            <div class="facet-group">
+              <div class="facet-title">Geographic Source</div>
+              <div class="facet-item"><div class="check checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> North America</div>
+              <div class="facet-item"><div class="check checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> Europe (East)</div>
+              <div class="facet-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 13l4 4L19 7"/></svg></div> Asia-Pacific</div>
+            </div>
+          </aside>
+          <div class="card">
+            <table id="grid-main-table">
+              <thead><tr><th>Object ID</th><th>Data Hash</th><th>Source Node</th><th>Timestamp</th><th>Confidence</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- INVITE PAGE -->
+      <div class="page" id="page-invites">
+        <div class="stats-shelf" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="stat-card"><div class="stat-lbl">Global Pool</div><div class="stat-val">2,104</div></div>
+          <div class="stat-card" style="border-left: 2px solid var(--conf-90);"><div class="stat-lbl">Active Valid</div><div class="stat-val">842</div></div>
+          <div class="stat-card" style="border-left: 2px solid var(--conf-low);"><div class="stat-lbl">Expired</div><div class="stat-val">1,120</div></div>
+          <div class="stat-card" style="border-left: 2px solid var(--conf-50);"><div class="stat-lbl">Conflict</div><div class="stat-val">142</div></div>
+        </div>
+        <div class="card">
+          <table id="invite-main-table">
+            <thead><tr><th>Invite Token</th><th>Current Status</th><th>Confidence</th><th>Node Context</th><th>Interaction</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SETTINGS PAGE -->
+      <div class="page" id="page-settings">
+        <div style="display: grid; grid-template-columns: 200px 1fr; gap: var(--2xl);">
+          <div style="display: flex; flex-direction: column; gap: var(--xs);">
+            <div class="nav-item active">General Settings</div>
+            <div class="nav-item">Network Nodes</div>
+            <div class="nav-item">Security & API</div>
+            <div class="nav-item">Data Retention</div>
+          </div>
+          <div class="card card-body" style="display: flex; flex-direction: column; gap: var(--2xl); max-width: 700px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <div style="font-weight: 600; font-size: 15px;">Automated Discovery Engine</div>
+                <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">Continuously scan network for new intelligence clusters.</div>
+              </div>
+              <div class="toggle on"><div class="toggle-knob"></div></div>
+            </div>
+
+            <div style="padding-top: var(--xl); border-top: 1px solid var(--border-subtle);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--lg);">
+                <div style="font-weight: 600;">Minimum Confidence Threshold</div>
+                <div class="mono" style="font-size: 14px; color: var(--conf-90);">85%</div>
+              </div>
+              <div style="height: 4px; background: var(--border-subtle); border-radius: 2px; position: relative; cursor: pointer;">
+                <div style="width: 85%; height: 100%; background: var(--accent); border-radius: 2px;"></div>
+                <div style="position: absolute; left: 85%; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-primary); border: 2px solid var(--bg-card); box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></div>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-top: var(--md); font-size: 11px; color: var(--text-ghost);">
+                <span>0% (Aggressive)</span>
+                <span>100% (Strict)</span>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: var(--xl); border-top: 1px solid var(--border-subtle);">
+              <div>
+                <div style="font-weight: 600; font-size: 15px;">Secure Node Tunneling</div>
+                <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">Route all outbound requests through private node clusters.</div>
+              </div>
+              <div class="toggle"><div class="toggle-knob"></div></div>
+            </div>
+
+            <div style="padding-top: var(--xl); margin-top: var(--xl); border-top: 1px solid var(--border-subtle); display: flex; gap: var(--md);">
+              <button class="btn btn-primary">Save Changes</button>
+              <button class="btn btn-ghost">Revert to Defaults</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Side Panel -->
+    <aside class="side-panel" id="side-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--2xl);">
+        <div class="nav-label">Intelligence Detail</div>
+        <button id="close-panel" style="background: transparent; border: none; color: var(--text-ghost); cursor: pointer;">✕</button>
+      </div>
+      <div id="detail-id" style="font-size: 24px; font-weight: 600; margin-bottom: var(--lg); color: var(--text-primary);">OBJ-9281</div>
+      <div id="detail-hash" class="mono" style="margin-bottom: var(--2xl); color: var(--text-secondary); word-break: break-all;">8f2a9c1e7d4b0f3292a1...</div>
+      
+      <div style="display: flex; flex-direction: column; gap: var(--xl);">
+        <div class="card card-body" style="background: var(--bg-base);">
+          <div class="stat-lbl" style="margin-bottom: var(--sm);">MATCH CONFIDENCE</div>
+          <div id="detail-conf-area"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--lg);">
+          <div><div class="stat-lbl">TIME STAMP</div><div style="margin-top: 4px; font-weight: 600;">14:02:44 UTC</div></div>
+          <div><div class="stat-lbl">ORIGIN NODE</div><div style="margin-top: 4px; font-weight: 600;">WARSAW-DELTA</div></div>
+        </div>
+        <div class="card card-body" style="background: var(--bg-surface); border: 1px solid var(--border-mid); font-family: var(--font-mono); font-size: 11px;">
+          <div style="color: var(--accent); font-weight: 700; margin-bottom: var(--sm);">// RAW SOURCE DATA</div>
+          <div style="color: var(--text-ghost); line-height: 1.6;">
+            {<br>
+            &nbsp;&nbsp;"id": "OBJ-9281",<br>
+            &nbsp;&nbsp;"type": "cluster_v4",<br>
+            &nbsp;&nbsp;"protocol": "GRPC/3",<br>
+            &nbsp;&nbsp;"secure": true<br>
+            }
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width: 100%;">Initiate Deep Scan</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  // State
+  const state = {
+    activeTab: 'dashboard',
+    hashes: ['8f2a9c...f329', '1c92d3...e4a1', '77d1b2...c9f1', '44e2f1...a0b2', '2d3f4a...9b1c'],
+    nodes: ['WARSAW-A1', 'BERLIN-X4', 'NYC-DATA', 'TOK-SYNC', 'LON-NODE'],
+    protocols: ['WebRTC', 'WebSocket', 'GRPC', 'HTTP/3']
+  };
+
+  // Selectors
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = document.querySelectorAll('.page');
+  const pageTitle = document.getElementById('page-title');
+  const sidePanel = document.getElementById('side-panel');
+  const closePanel = document.getElementById('close-panel');
+
+  // Multi-shade Confidence logic
+  function getConfShade(val) {
+    if (val >= 90) return 'var(--conf-90)';
+    if (val >= 80) return 'var(--conf-80)';
+    if (val >= 70) return 'var(--conf-70)';
+    if (val >= 50) return 'var(--conf-50)';
+    return 'var(--conf-low)';
+  }
+
+  function getConfHTML(val) {
+    const shade = getConfShade(val);
+    return `
+      <div class="conf-bar-group">
+        <div class="conf-bar"><div class="conf-fill" style="width: ${val}%; background: ${shade};"></div></div>
+        <div class="conf-label" style="color: ${shade}">${val}%</div>
+      </div>
+    `;
+  }
+
+  function getStatusBadge(val) {
+    const isVal = val > 60;
+    return `<div class="badge badge-${isVal ? 'valid' : 'expired'}">${isVal ? 'VALID' : 'EXP'}</div>`;
+  }
+
+  // Navigation Logic
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const target = item.getAttribute('data-target') || item.getAttribute('data-tab');
+      if (!target) return;
+      
+      navItems.forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      
+      pages.forEach(p => p.classList.remove('active'));
+      const activePage = document.getElementById('page-' + target);
+      if (activePage) {
+        activePage.classList.add('active');
+        pageTitle.innerText = item.innerText.trim();
+      }
+    });
+  });
+
+  // Table Helpers
+  function renderRow(target, cols, onClick) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = cols.map(c => `<td>${c}</td>`).join('');
+    if (onClick) {
+      tr.style.cursor = 'pointer';
+      tr.onclick = onClick;
+    }
+    target.appendChild(tr);
+  }
+
+  // Populate Dashboard Stream
+  const dashStream = document.querySelector('#dashboard-stream tbody');
+  for (let i = 0; i < 10; i++) {
+    const val = 100 - (i * 4.5);
+    renderRow(dashStream, [
+      `<span class="mono">${state.hashes[i % 5]}</span>`,
+      state.nodes[i % 5],
+      getConfHTML(Math.floor(val)),
+      getStatusBadge(val)
+    ], () => openDetail(`OBJ-${820 + i}`, state.hashes[i % 5], val));
+  }
+
+  // Populate Grid Page
+  const gridTable = document.querySelector('#grid-main-table tbody');
+  for (let i = 0; i < 15; i++) {
+    const val = Math.floor(Math.random() * 50) + 45;
+    renderRow(gridTable, [
+      `OBJ-${1200 + i}`,
+      `<span class="mono">${state.hashes[i % 5]}</span>`,
+      state.nodes[i % 5],
+      `${Math.floor(Math.random() * 59)}m ago`,
+      getConfHTML(val),
+      `<button class="btn btn-ghost" style="height:24px; padding:0 8px; font-size:11px;">View</button>`
+    ], () => openDetail(`OBJ-${1200 + i}`, state.hashes[i % 5], val));
+  }
+
+  // Populate Invite Manager
+  const inviteTable = document.querySelector('#invite-main-table tbody');
+  for (let i = 0; i < 12; i++) {
+    const val = 100 - (i * 7);
+    renderRow(inviteTable, [
+      `<span class="mono">DS-INV-${500 + i}</span>`,
+      getStatusBadge(val),
+      getConfHTML(val),
+      state.nodes[i % 5],
+      `<button class="btn btn-primary" style="height:24px; padding:0 12px; font-size:11px;">Join</button>`
+    ]);
+  }
+
+  // Distribution Chart
+  const distChart = document.getElementById('distribution-chart');
+  state.protocols.forEach(p => {
+    const val = Math.floor(Math.random() * 60) + 20;
+    const div = document.createElement('div');
+    div.style.marginBottom = '12px';
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <span class="mono" style="font-weight:600;">${p}</span>
+        <span class="mono" style="font-size:11px; color:var(--text-ghost);">${val}%</span>
+      </div>
+      <div class="conf-bar"><div class="conf-fill" style="width:${val}%; background:var(--accent-dim);"></div></div>
+    `;
+    distChart.appendChild(div);
+  });
+
+  // Telemetry Bars
+  document.getElementById('core-load').innerHTML = getConfHTML(78);
+  document.getElementById('buffer-integrity').innerHTML = getConfHTML(92);
+
+  // Syslog
+  const logLines = ['[NET] Establishing peer via TOK-SYNC...', '[DATA] Hash collision check: 0x8f2a -> NULL', '[INT] New invite block extracted (842 findings)', '[SEC] Node handshake success (WARSAW-DELTA)'];
+  const logContainer = document.getElementById('syslog-feed');
+  logLines.forEach(l => {
+    const div = document.createElement('div');
+    div.innerText = `> ${l}`;
+    logContainer.appendChild(div);
+  });
+
+  // Peer List
+  const peerTbody = document.getElementById('active-peers');
+  for (let i = 0; i < 6; i++) {
+    renderRow(peerTbody, [
+      `<div class="status-dot active" style="width:6px; height:6px;"></div>`,
+      `104.22.11.${20 + i}`,
+      `PX-NODE-${i}`,
+      `<span class="mono" style="font-size:10px; font-weight:700;">ACTIVE</span>`
+    ]);
+  }
+
+  // Detail Panel
+  function openDetail(id, hash, conf) {
+    document.getElementById('detail-id').innerText = id;
+    document.getElementById('detail-hash').innerText = hash;
+    document.getElementById('detail-conf-area').innerHTML = getConfHTML(Math.floor(conf));
+    sidePanel.classList.add('open');
+  }
+  closePanel.onclick = () => sidePanel.classList.remove('open');
+
+  // Interactivity
+  document.querySelectorAll('.toggle').forEach(t => {
+    t.onclick = () => t.classList.toggle('on');
+  });
+
+  document.querySelectorAll('.check').forEach(c => {
+    c.onclick = () => c.classList.toggle('checked');
+  });
+
+  // Staggered Animations
+  setTimeout(() => {
+    document.querySelectorAll('.conf-fill').forEach((f, i) => {
+      const w = f.style.width;
+      f.style.width = '0';
+      setTimeout(() => f.style.width = w, 50 + (i * 20));
+    });
+  }, 200);
+
+</script>
+
+</body>
+</html>

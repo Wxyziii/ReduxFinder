@@ -4,3 +4,8 @@ node_modules/
 dist/
 build/
 *.log
+src-tauri/target/
+src-tauri/gen/
+uploads/
+*.db
+*.db-journal
